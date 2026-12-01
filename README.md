@@ -12,8 +12,8 @@ open pages in real time.
 
 ## Live demo
 
-Hosted instance: deployed on Railway (see repo About / deployments). You can
-also run your own in under a minute — see below.
+Hosted instance: **https://web-production-5b7f4f7d.up.railway.app**
+You can also run your own in under a minute — see below.
 
 ## What it shows
 
