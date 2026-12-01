@@ -16,6 +16,8 @@ const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const REGISTRY = '0x893Bfef8dD523e9cf28f91498eE305Cbeb37ac80';
 const LAUNCHPAD_COUNT_SELECTOR = '0xcbcab787'; // launchpadCount()
 const API_BASE = 'https://api.bankr.bot';
+const DEX_BASE = 'https://api.dexscreener.com';
+const DEX_CHAIN_ID = { base: 'base', robinhood: 'robinhood' }; // robinhood accepted by DexScreener, but no pairs found for RH tokens so far — Bankr value is the fallback there
 const UA = { 'User-Agent': 'bankr-launchpad-monitor/1.0 (+https://github.com/anondevv69/bankr-launchpad-monitor)' };
 
 const CHAINS = {
@@ -121,10 +123,53 @@ function normalize(chainKey, row, firstSeen) {
     feeRecipient: (row.feeRecipient || '').toLowerCase(),
     deployedAt: row.deployedAt || null,
     priceUsd: m.priceUsd ?? null,
+    bankrMarketCapUsd: m.marketCapUsd ?? null,
+    dexMarketCapUsd: null,
     marketCapUsd: m.marketCapUsd ?? null,
+    marketCapSource: m.marketCapUsd != null ? 'bankr' : null,
     volume24hUsd: m.volume24hUsd ?? null,
     firstSeen,
   };
+}
+
+// ---------- DexScreener market cap ----------
+// Prefer DexScreener mcap (most liquid pair on the token's own chain,
+// marketCap falling back to fdv); fall back to the Bankr API value.
+async function refreshDexMcaps() {
+  const recs = Object.values(state.launches)
+    .filter(r => r.tokenAddress)
+    .sort((a, b) => new Date(b.deployedAt || 0) - new Date(a.deployedAt || 0));
+  for (let i = 0; i < recs.length; i += 30) {
+    const batch = recs.slice(i, i + 30);
+    try {
+      const body = await fetchJson(`${DEX_BASE}/latest/dex/tokens/${batch.map(r => r.tokenAddress).join(',')}`);
+      const pairs = body.pairs || [];
+      for (const rec of batch) {
+        const want = DEX_CHAIN_ID[rec.chain];
+        const mine = pairs.filter(p =>
+          p.chainId === want &&
+          (p.baseToken && (p.baseToken.address || '').toLowerCase() === rec.tokenAddress));
+        if (!mine.length) continue; // no pair yet — keep previous/Bankr value
+        mine.sort((a, b) => ((b.liquidity || {}).usd || 0) - ((a.liquidity || {}).usd || 0));
+        const mc = mine[0].marketCap ?? mine[0].fdv ?? null;
+        if (mc != null) rec.dexMarketCapUsd = mc;
+      }
+    } catch (e) {
+      console.error('dexscreener mcap fetch failed:', e.message);
+    }
+  }
+  for (const rec of Object.values(state.launches)) {
+    if (rec.dexMarketCapUsd != null) {
+      rec.marketCapUsd = rec.dexMarketCapUsd;
+      rec.marketCapSource = 'dexscreener';
+    } else if (rec.bankrMarketCapUsd != null) {
+      rec.marketCapUsd = rec.bankrMarketCapUsd;
+      rec.marketCapSource = 'bankr';
+    } else {
+      rec.marketCapUsd = null;
+      rec.marketCapSource = null;
+    }
+  }
 }
 
 // ---------- refresh ----------
@@ -159,6 +204,7 @@ async function refresh() {
               newLaunches.push(rec);
             } else {
               const upd = normalize(chainKey, row, existing.firstSeen);
+              upd.dexMarketCapUsd = existing.dexMarketCapUsd ?? null;
               state.launches[key] = upd;
             }
           }
@@ -167,6 +213,7 @@ async function refresh() {
         }
       }
     }
+    await refreshDexMcaps();
     state.updatedAt = new Date().toISOString();
     saveState();
     if (newLaunches.length) {
