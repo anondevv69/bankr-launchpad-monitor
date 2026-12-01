@@ -21,7 +21,10 @@ You can also run your own in under a minute — see below.
   global totals, and a live feed of the latest launches across all pads.
 - **Per-pad view** — click a pad for its full launch table: symbol, name,
   token address (with copy button and explorer link), launcher wallet, fee
-  recipient, deploy time, 24h volume, and market cap when available.
+  recipient, deploy time, 24h volume, and market cap when available. Every
+  pad card and the per-pad header link to the Launchpad Registry contract
+  on the chain explorer (Basescan / Blockscout) — pads are IDs inside that
+  one registry contract, so it is the contract that defines them.
 - **Search** — by token symbol, name, or address, or paste a launcher wallet
   address to see everything that wallet has launched across every pad.
 - **Live updates** — the server polls every 60 seconds and pushes new
@@ -34,6 +37,7 @@ You can also run your own in under a minute — see below.
 | Bankr Launchpad Registry `0x893Bfef8dD523e9cf28f91498eE305Cbeb37ac80` (same address on both chains) | `launchpadCount()` via public RPC — how many pads exist |
 | `https://api.bankr.bot/launches?chain=<base\|robinhood>&launchpad=<id>&visibility=all` | Launch rows: token, launcher, fee recipient, deploy time, market data |
 | `https://api.bankr.bot/launchpads/<chain>/<id>/stats` | Per-pad launch counts and 24h volume |
+| `https://api.dexscreener.com/latest/dex/tokens/<addresses>` | Market cap: most liquid pair per token, refreshed every poll (batched, up to 30 tokens per call). Preferred over the Bankr row's market cap, which many launches lack; the Bankr value is the fallback. DexScreener currently returns no pairs for Robinhood Chain tokens, so those keep the Bankr value. |
 | Public RPCs: `https://mainnet.base.org`, `https://rpc.mainnet.chain.robinhood.com` | Registry reads |
 
 Two quirks worth knowing if you build on this:
