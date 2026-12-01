@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bankr Launchpad Monitor — every pad, every launch, live</title>
+<meta name="description" content="Unofficial community monitor for Bankr launchpads on Base and Robinhood Chain. All pads, all launches, updated every minute.">
+<style>
+  :root { --bg:#0b0e14; --card:#131824; --line:#232b3d; --txt:#e6eaf2; --mut:#8b94a7; --acc:#5b8cff; --grn:#3fb97f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:22px 16px 8px; max-width:1100px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--mut); font-size:13px; }
+  .live { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--grn); margin-right:6px; animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+  main { max-width:1100px; margin:0 auto; padding:8px 16px 40px; }
+  .totals { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; min-width:130px; flex:1; }
+  .stat b { font-size:20px; display:block; }
+  .stat span { color:var(--mut); font-size:12px; }
+  h2 { font-size:16px; margin:22px 0 10px; }
+  .pads { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .pad { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; cursor:pointer; text-align:left; color:var(--txt); width:100%; }
+  .pad:hover, .pad.sel { border-color:var(--acc); }
+  .pad b { font-size:15px; display:block; }
+  .pad span { color:var(--mut); font-size:12px; display:block; margin-top:2px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0; }
+  input[type=search] { flex:1; min-width:220px; background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 12px; font-size:14px; }
+  button.clr { background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 14px; cursor:pointer; }
+  .tblwrap { overflow-x:auto; border:1px solid var(--line); border-radius:10px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; min-width:760px; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { color:var(--mut); font-weight:600; background:var(--card); }
+  td.num, th.num { text-align:right; }
+  a { color:var(--acc); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .mono { font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  .copy { cursor:pointer; color:var(--mut); border:none; background:none; font-size:12px; padding:0 0 0 4px; }
+  .new { animation:flash 2s; }
+  @keyframes flash { 0%{background:#1d2b1d} 100%{background:transparent} }
+  footer { max-width:1100px; margin:0 auto; padding:0 16px 30px; color:var(--mut); font-size:12px; }
+  .feed-note { color:var(--mut); font-size:12px; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bankr Launchpad Monitor</h1>
+  <div class="sub"><span class="live"></span><span id="liveLabel">live</span> · every Bankr launchpad and token launch on Base + Robinhood Chain · updates every minute · <span id="updated"></span></div>
+</header>
+<main>
+  <div class="totals" id="totals"></div>
+  <div id="chains"></div>
+
+  <h2 id="tableTitle">Latest launches</h2>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search symbol, name, token address, or launcher wallet…">
+    <button class="clr" id="clearBtn">Show all</button>
+  </div>
+  <div class="tblwrap"><table>
+    <thead><tr>
+      <th>Token</th><th>Chain / Pad</th><th>Token address</th><th>Launcher</th><th>Fee recipient</th><th>Deployed</th><th class="num">24h vol</th><th class="num">Market cap</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <div class="feed-note" id="rowCount"></div>
+</main>
+<footer>
+  Unofficial community monitor. Not affiliated with Bankr. Data: Bankr public API + on-chain registry
+  (<span class="mono">0x893Bfef8dD523e9cf28f91498eE305Cbeb37ac80</span>).
+  Read-only — no wallets, no trading. Open source: <a href="https://github.com/anondevv69/bankr-launchpad-monitor">github.com/anondevv69/bankr-launchpad-monitor</a>
+</footer>
+<script>
+const EXPLORERS = { base: 'https://basescan.org', robinhood: 'https://robinhoodchain.blockscout.com' };
+let filter = { chain: null, pad: null, q: '' };
+let newKeys = new Set();
+
+const fmtUsd = n => n == null ? '—' : '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '—';
+const ago = iso => {
+  if (!iso) return '—';
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return Math.floor(s) + 's ago';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  return Math.floor(s / 86400) + 'd ago';
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function addrCell(chain, addr, kind) {
+  if (!addr) return '—';
+  const url = `${EXPLORERS[chain]}/${kind}/${addr}`;
+  return `<span class="mono"><a href="${url}" target="_blank" rel="noopener">${short(addr)}</a></span><button class="copy" data-copy="${addr}" title="Copy full address">⧉</button>`;
+}
+
+function renderRows(launches) {
+  const tb = document.getElementById('rows');
+  tb.innerHTML = launches.map(l => `
+    <tr class="${newKeys.has(l.chain + ':' + l.tokenAddress) ? 'new' : ''}">
+      <td><b>${esc(l.symbol)}</b> <span style="color:var(--mut)">${esc(l.name)}</span></td>
+      <td>${l.chain === 'base' ? 'Base' : 'Robinhood'} · Pad ${esc(l.pad)}</td>
+      <td>${addrCell(l.chain, l.tokenAddress, 'token')}</td>
+      <td>${addrCell(l.chain, l.launcher, 'address')}</td>
+      <td>${addrCell(l.chain, l.feeRecipient, 'address')}</td>
+      <td title="${esc(l.deployedAt || '')}">${ago(l.deployedAt)}</td>
+      <td class="num">${fmtUsd(l.volume24hUsd)}</td>
+      <td class="num">${fmtUsd(l.marketCapUsd)}</td>
+    </tr>`).join('');
+  document.getElementById('rowCount').textContent = launches.length + ' launch(es) shown';
+  tb.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✓';
+    setTimeout(() => b.textContent = '⧉', 1200);
+  }));
+}
+
+async function loadTable() {
+  const params = new URLSearchParams();
+  if (filter.chain) params.set('chain', filter.chain);
+  if (filter.pad !== null) params.set('pad', filter.pad);
+  if (filter.q) params.set('q', filter.q);
+  const r = await fetch('/api/launches?' + params.toString());
+  const body = await r.json();
+  renderRows(body.launches);
+}
+
+async function loadOverview() {
+  const r = await fetch('/api/overview');
+  const o = await r.json();
+  document.getElementById('updated').textContent = o.updatedAt ? 'updated ' + ago(o.updatedAt) : '';
+  document.getElementById('totals').innerHTML = `
+    <div class="stat"><b>${o.totals.pads}</b><span>launchpads</span></div>
+    <div class="stat"><b>${o.totals.launches}</b><span>total launches</span></div>
+    <div class="stat"><b>${fmtUsd(o.totals.volume24hUsd)}</b><span>24h volume, all pads</span></div>`;
+  const chainsEl = document.getElementById('chains');
+  chainsEl.innerHTML = Object.entries(o.chains).map(([key, c]) => `
+    <h2>${esc(c.label)} — ${c.totalLaunches} launches · ${fmtUsd(c.volume24hUsd)} 24h vol</h2>
+    <div class="pads">${c.pads.map(p => `
+      <button class="pad ${filter.chain === key && filter.pad === String(p.pad) ? 'sel' : ''}" data-chain="${key}" data-pad="${p.pad}">
+        <b>Pad ${p.pad}</b><span>${p.launches} launches</span><span>${fmtUsd(p.volume24hUsd)} 24h vol</span>
+      </button>`).join('')}</div>`).join('');
+  chainsEl.querySelectorAll('.pad').forEach(b => b.addEventListener('click', () => {
+    if (filter.chain === b.dataset.chain && filter.pad === b.dataset.pad) { filter.chain = null; filter.pad = null; }
+    else { filter.chain = b.dataset.chain; filter.pad = b.dataset.pad; }
+    document.getElementById('tableTitle').textContent =
+      filter.pad !== null ? `Pad ${filter.pad} (${filter.chain === 'base' ? 'Base' : 'Robinhood Chain'}) launches` : 'Latest launches';
+    loadOverview(); loadTable();
+  }));
+  if (!filter.q && filter.pad === null) renderRows(o.latest);
+}
+
+const qInput = document.getElementById('q');
+let debounce = null;
+qInput.addEventListener('input', () => {
+  clearTimeout(debounce);
+  debounce = setTimeout(() => { filter.q = qInput.value.trim(); loadTable(); }, 250);
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  filter = { chain: null, pad: null, q: '' }; qInput.value = '';
+  document.getElementById('tableTitle').textContent = 'Latest launches';
+  loadOverview();
+});
+
+const es = new EventSource('/api/events');
+es.addEventListener('launches', e => {
+  const rows = JSON.parse(e.data);
+  rows.forEach(l => newKeys.add(l.chain + ':' + l.tokenAddress));
+  loadOverview(); loadTable();
+  setTimeout(() => { newKeys.clear(); }, 4000);
+});
+es.addEventListener('tick', () => loadOverview());
+
+loadOverview();
+setInterval(loadOverview, 60000);
+</script>
+</body>
+</html>
