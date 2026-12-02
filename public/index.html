@@ -1,188 +1,38 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bankr Launchpad Monitor — every pad, every launch, live</title>
-<meta name="description" content="Unofficial community monitor for Bankr launchpads on Base and Robinhood Chain. All pads, all launches, updated every minute.">
-<style>
-  :root { --bg:#0b0e14; --card:#131824; --line:#232b3d; --txt:#e6eaf2; --mut:#8b94a7; --acc:#5b8cff; --grn:#3fb97f; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); }
-  header { padding:22px 16px 8px; max-width:1100px; margin:0 auto; }
-  h1 { font-size:22px; margin:0 0 4px; }
-  .sub { color:var(--mut); font-size:13px; }
-  .live { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--grn); margin-right:6px; animation:pulse 2s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
-  main { max-width:1100px; margin:0 auto; padding:8px 16px 40px; }
-  .totals { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; min-width:130px; flex:1; }
-  .stat b { font-size:20px; display:block; }
-  .stat span { color:var(--mut); font-size:12px; }
-  h2 { font-size:16px; margin:22px 0 10px; }
-  .pads { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
-  .pad { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; cursor:pointer; text-align:left; color:var(--txt); width:100%; }
-  .pad:hover, .pad.sel { border-color:var(--acc); }
-  .pad b { font-size:15px; display:block; }
-  .pad span { color:var(--mut); font-size:12px; display:block; margin-top:2px; }
-  .pad a.reglink { font-size:12px; display:inline-block; margin-top:7px; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0; }
-  input[type=search] { flex:1; min-width:220px; background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 12px; font-size:14px; }
-  button.clr { background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:10px 14px; cursor:pointer; }
-  .tblwrap { overflow-x:auto; border:1px solid var(--line); border-radius:10px; }
-  table { border-collapse:collapse; width:100%; font-size:13px; min-width:760px; }
-  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
-  th { color:var(--mut); font-weight:600; background:var(--card); }
-  td.num, th.num { text-align:right; }
-  a { color:var(--acc); text-decoration:none; }
-  a:hover { text-decoration:underline; }
-  .mono { font-family:ui-monospace,Menlo,monospace; font-size:12px; }
-  .copy { cursor:pointer; color:var(--mut); border:none; background:none; font-size:12px; padding:0 0 0 4px; }
-  .new { animation:flash 2s; }
-  @keyframes flash { 0%{background:#1d2b1d} 100%{background:transparent} }
-  footer { max-width:1100px; margin:0 auto; padding:0 16px 30px; color:var(--mut); font-size:12px; }
-  .feed-note { color:var(--mut); font-size:12px; margin-top:6px; }
-</style>
-</head>
-<body>
-<header>
-  <h1>Bankr Launchpad Monitor</h1>
-  <div class="sub"><span class="live"></span><span id="liveLabel">live</span> · every Bankr launchpad and token launch on Base + Robinhood Chain · updates every minute · <span id="updated"></span></div>
-</header>
-<main>
-  <div class="totals" id="totals"></div>
-  <div id="chains"></div>
-
-  <h2 id="tableTitle">Latest launches</h2>
-  <div class="feed-note" id="padLink"></div>
-  <div class="bar">
-    <input type="search" id="q" placeholder="Search symbol, name, token address, or launcher wallet…">
-    <button class="clr" id="clearBtn">Show all</button>
-  </div>
-  <div class="tblwrap"><table>
-    <thead><tr>
-      <th>Token</th><th>Chain / Pad</th><th>Token address</th><th>Launcher</th><th>Fee recipient</th><th>Deployed</th><th class="num">24h vol</th><th class="num">Market cap</th>
-    </tr></thead>
-    <tbody id="rows"></tbody>
-  </table></div>
-  <div class="feed-note" id="rowCount"></div>
-</main>
-<footer>
-  Unofficial community monitor. Not affiliated with Bankr. Data: Bankr public API + on-chain registry
-  (<span class="mono">0x893Bfef8dD523e9cf28f91498eE305Cbeb37ac80</span>).
-  Read-only — no wallets, no trading. Open source: <a href="https://github.com/anondevv69/bankr-launchpad-monitor">github.com/anondevv69/bankr-launchpad-monitor</a>
-</footer>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bankr Launchpad Monitor — every pad, every launch, live</title><meta name="description" content="Unofficial community monitor for Bankr launchpads on Base and Robinhood Chain. Every registered launchpad and token launch, indexed from the on-chain registry."><style>
+:root{color-scheme:dark;--bg:#101112;--panel:#17191b;--line:#292d30;--text:#e8eaeb;--muted:#91999e;--green:#86dca5;--blue:#a9c4f5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}main{max-width:1280px;margin:auto;padding:32px 24px}header,.toolbar,.sectionhead,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}h1{font-size:22px;letter-spacing:-.7px;margin:0}h2{font-size:15px;margin:0}p{margin:0;color:var(--muted)}.eyebrow{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}.status{font-size:12px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}.stat{padding:16px}.stat strong{font-size:26px;font-weight:600;display:block;font-variant-numeric:tabular-nums}.stat small{color:var(--muted)}.panel{overflow:hidden;margin-bottom:16px}.sectionhead{padding:15px 16px;justify-content:space-between;border-bottom:1px solid var(--line)}.toolbar{padding:12px 16px;border-bottom:1px solid var(--line)}button,input,select{font:inherit;color:inherit;background:#1c1f21;border:1px solid #34393d;border-radius:6px;padding:8px 11px}button{cursor:pointer}button:hover,a:hover{color:white;border-color:#687278}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}button[aria-pressed=true],button[aria-selected=true]{background:#30363a;border-color:#555e64}input{min-width:180px;flex:1}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}.tabs{display:flex;gap:5px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:500}th,td{padding:13px 16px;border-bottom:1px solid var(--line)}tr:last-child td{border:0}tbody tr:hover{background:#1d2022}.num{text-align:right;font-variant-numeric:tabular-nums}.sub{display:block;color:var(--muted);font-size:12px}.pill{display:inline-block;border:1px solid #335642;background:#20352a;color:var(--green);font-size:10px;font-weight:650;padding:2px 6px;border-radius:4px;margin-left:7px;vertical-align:middle}.chain{color:var(--muted);font-size:12px}.plain{background:none;border:0;padding:0;text-align:left;color:var(--text);font-weight:600}.icon{padding:4px 7px;font-size:12px}.empty{padding:35px;text-align:center;color:var(--muted)}.foot{font-size:12px;color:var(--muted)}.notice{padding:10px 16px;background:#22292a;color:#bcd8c7;display:flex;justify-content:space-between;align-items:center}.notice[hidden]{display:none}dialog{background:var(--panel);border:1px solid #3a4145;border-radius:12px;color:var(--text);width:min(470px,92vw);padding:22px}dialog::backdrop{background:#0009}dl{display:grid;grid-template-columns:1fr 1.5fr;gap:12px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}#toast{position:fixed;bottom:20px;right:20px;background:#303b34;padding:10px 16px;border-radius:6px}#toast:empty{display:none}@media(max-width:650px){main{padding:18px 12px}.stat{padding:10px}.stat strong{font-size:22px}.stat small{font-size:11px}.toolbar{gap:7px}.tabs{width:100%}th,td{padding:11px 10px}}
+</style></head><body><main><header><div><div class="eyebrow">Ecosystem explorer</div><h1>Bankr Monitor<span style="color:var(--green)">.</span></h1><p>Every launch. Every launchpad.</p></div><div class="status" id="status"><span class="dot"></span>Connecting…</div></header><div class="stats"><div class="stat"><small>Launchpads indexed</small><strong id="totalPads">—</strong></div><div class="stat"><small>New launchpads · 24h</small><strong id="newPads">—</strong></div><div class="stat"><small>Token launches · 24h</small><strong id="newTokens">—</strong></div></div>
+<section class="panel"><div class="sectionhead"><h2>Recently registered launchpads</h2><button id="viewPads" class="icon">View all ↗</button></div><div class="scroll"><table><thead><tr><th>Launchpad</th><th>Chain</th><th>Registered</th><th>Links</th></tr></thead><tbody id="recent"></tbody></table></div></section>
+<section class="panel"><div class="sectionhead"><div class="tabs" role="tablist" aria-label="Data view"><button role="tab" id="tokensTab" aria-selected="true">Token launches</button><button role="tab" id="padsTab" aria-selected="false">All launchpads</button></div><button id="refresh" class="icon">Refresh ↻</button></div><div id="notice" class="notice" hidden><span id="noticeText"></span><button id="accept">Show latest</button></div><div class="toolbar"><input id="search" type="search" aria-label="Search" placeholder="Search token, launchpad or address…"><select id="chain" aria-label="Chain"><option value="all">All chains</option></select><button id="onlyNew" aria-pressed="false">New only</button><select id="sort" aria-label="Sort"><option value="latest">Newest first</option><option value="volume">24h volume</option><option value="cap">Market cap</option></select><button id="clearPad" class="icon" hidden>Clear launchpad filter ×</button></div><div class="scroll"><table><thead id="columns"></thead><tbody id="rows"></tbody></table></div><div class="sectionhead foot" id="count"></div></section><footer class="foot"><span>Unofficial read-only monitor · Launchpads indexed from the on-chain Bankr registry · New = last 24 hours · <a href="https://github.com/anondevv69/bankr-launchpad-monitor" target="_blank" rel="noopener noreferrer">Source</a></span><span id="freshness">Waiting for first sync…</span></footer></main><dialog id="details"><div class="sectionhead" style="padding:0 0 12px"><h2 id="detailTitle"></h2><button id="close">Close ×</button></div><div id="detailBody"></div></dialog><div id="toast" role="status"></div>
 <script>
-const EXPLORERS = { base: 'https://basescan.org', robinhood: 'https://robinhoodchain.blockscout.com' };
-const REGISTRY = '0x893Bfef8dD523e9cf28f91498eE305Cbeb37ac80';
-const registryLink = chain => `<a href="${EXPLORERS[chain]}/address/${REGISTRY}" target="_blank" rel="noopener">Registry on ${chain === 'base' ? 'Basescan' : 'Blockscout'} ↗</a>`;
-function updatePadLink() {
-  document.getElementById('padLink').innerHTML =
-    filter.pad !== null && filter.chain ? 'Pads live in the Bankr Launchpad Registry contract: ' + registryLink(filter.chain) : '';
-}
-let filter = { chain: null, pad: null, q: '' };
-let newKeys = new Set();
-
-const fmtUsd = n => n == null ? '—' : '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '—';
-const ago = iso => {
-  if (!iso) return '—';
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return Math.floor(s) + 's ago';
-  if (s < 3600) return Math.floor(s / 60) + 'm ago';
-  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
-  return Math.floor(s / 86400) + 'd ago';
-};
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-function addrCell(chain, addr, kind) {
-  if (!addr) return '—';
-  const url = `${EXPLORERS[chain]}/${kind}/${addr}`;
-  return `<span class="mono"><a href="${url}" target="_blank" rel="noopener">${short(addr)}</a></span><button class="copy" data-copy="${addr}" title="Copy full address">⧉</button>`;
-}
-
-function renderRows(launches) {
-  const tb = document.getElementById('rows');
-  tb.innerHTML = launches.map(l => `
-    <tr class="${newKeys.has(l.chain + ':' + l.tokenAddress) ? 'new' : ''}">
-      <td><b>${esc(l.symbol)}</b> <span style="color:var(--mut)">${esc(l.name)}</span></td>
-      <td>${l.chain === 'base' ? 'Base' : 'Robinhood'} · Pad ${esc(l.pad)}</td>
-      <td>${addrCell(l.chain, l.tokenAddress, 'token')}</td>
-      <td>${addrCell(l.chain, l.launcher, 'address')}</td>
-      <td>${addrCell(l.chain, l.feeRecipient, 'address')}</td>
-      <td title="${esc(l.deployedAt || '')}">${ago(l.deployedAt)}</td>
-      <td class="num">${fmtUsd(l.volume24hUsd)}</td>
-      <td class="num" title="${l.marketCapSource ? 'Market cap via ' + l.marketCapSource : ''}">${fmtUsd(l.marketCapUsd)}</td>
-    </tr>`).join('');
-  document.getElementById('rowCount').textContent = launches.length + ' launch(es) shown';
-  tb.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
-    navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✓';
-    setTimeout(() => b.textContent = '⧉', 1200);
-  }));
-}
-
-async function loadTable() {
-  const params = new URLSearchParams();
-  if (filter.chain) params.set('chain', filter.chain);
-  if (filter.pad !== null) params.set('pad', filter.pad);
-  if (filter.q) params.set('q', filter.q);
-  const r = await fetch('/api/launches?' + params.toString());
-  const body = await r.json();
-  renderRows(body.launches);
-}
-
-async function loadOverview() {
-  const r = await fetch('/api/overview');
-  const o = await r.json();
-  document.getElementById('updated').textContent = o.updatedAt ? 'updated ' + ago(o.updatedAt) : '';
-  document.getElementById('totals').innerHTML = `
-    <div class="stat"><b>${o.totals.pads}</b><span>launchpads</span></div>
-    <div class="stat"><b>${o.totals.launches}</b><span>total launches</span></div>
-    <div class="stat"><b>${fmtUsd(o.totals.volume24hUsd)}</b><span>24h volume, all pads</span></div>`;
-  const chainsEl = document.getElementById('chains');
-  chainsEl.innerHTML = Object.entries(o.chains).map(([key, c]) => `
-    <h2>${esc(c.label)} — ${c.totalLaunches} launches · ${fmtUsd(c.volume24hUsd)} 24h vol</h2>
-    <div class="pads">${c.pads.map(p => `
-      <div class="pad ${filter.chain === key && filter.pad === String(p.pad) ? 'sel' : ''}" data-chain="${key}" data-pad="${p.pad}">
-        <b>Pad ${p.pad}</b><span>${p.launches} launches</span><span>${fmtUsd(p.volume24hUsd)} 24h vol</span>
-        ${registryLink(key)}
-      </div>`).join('')}</div>`).join('');
-  chainsEl.querySelectorAll('.pad a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
-  chainsEl.querySelectorAll('.pad').forEach(b => b.addEventListener('click', () => {
-    if (filter.chain === b.dataset.chain && filter.pad === b.dataset.pad) { filter.chain = null; filter.pad = null; }
-    else { filter.chain = b.dataset.chain; filter.pad = b.dataset.pad; }
-    document.getElementById('tableTitle').textContent =
-      filter.pad !== null ? `Pad ${filter.pad} (${filter.chain === 'base' ? 'Base' : 'Robinhood Chain'}) launches` : 'Latest launches';
-    updatePadLink();
-    loadOverview(); loadTable();
-  }));
-  if (!filter.q && filter.pad === null) renderRows(o.latest);
-}
-
-const qInput = document.getElementById('q');
-let debounce = null;
-qInput.addEventListener('input', () => {
-  clearTimeout(debounce);
-  debounce = setTimeout(() => { filter.q = qInput.value.trim(); loadTable(); }, 250);
-});
-document.getElementById('clearBtn').addEventListener('click', () => {
-  filter = { chain: null, pad: null, q: '' }; qInput.value = '';
-  document.getElementById('tableTitle').textContent = 'Latest launches';
-  updatePadLink();
-  loadOverview();
-});
-
-const es = new EventSource('/api/events');
-es.addEventListener('launches', e => {
-  const rows = JSON.parse(e.data);
-  rows.forEach(l => newKeys.add(l.chain + ':' + l.tokenAddress));
-  loadOverview(); loadTable();
-  setTimeout(() => { newKeys.clear(); }, 4000);
-});
-es.addEventListener('tick', () => loadOverview());
-
-loadOverview();
-setInterval(loadOverview, 60000);
-</script>
-</body>
-</html>
+const API_URL = '/api/monitor';
+const $=id=>document.getElementById(id), HOUR=3600000, DAY=24*HOUR;
+let data={launchpads:[],tokens:[]}, pending=null, tab='tokens', freshOnly=false, lastSync=null, padFilter=null;
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const time=x=>x==null?NaN:typeof x==='number'?x:Date.parse(x);const recent=x=>Number.isFinite(time(x))&&Date.now()-time(x)>=0&&Date.now()-time(x)<DAY;
+const age=x=>{const t=time(x);if(!Number.isFinite(t))return 'Unknown';const m=Math.max(0,Math.floor((Date.now()-t)/60000));return m<1?'Just now':m<60?m+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'};
+const fullDate=x=>{const t=time(x);return Number.isFinite(t)?new Date(t).toLocaleString():'Unknown'};
+const money=x=>x==null||!Number.isFinite(Number(x))?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1}).format(x);
+const label=c=>({base:'Base',robinhood:'Robinhood'}[c]||c);const key=(c,id)=>`${c}:${id}`;const padFor=t=>data.launchpads.find(p=>key(p.chain,p.id)===key(t.chain,t.launchpadId));
+function safeUrl(s){try{const u=new URL(s);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}
+function link(s,title){const u=safeUrl(s);return u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>`:''}
+function copyButton(s){return s?`<button class="icon" data-copy="${esc(s)}" title="Copy address">Copy</button>`:''}
+function short(s){return s&&s.length>14?s.slice(0,6)+'…'+s.slice(-4):s||'—'}
+function badge(t){return recent(t)?'<span class="pill">NEW</span>':''}
+function padName(p){return p?.name||'Unknown launchpad'}
+function padRow(p){return `<tr><td><button class="plain" data-pad="${esc(key(p.chain,p.id))}">${esc(padName(p))}</button>${badge(p.registeredAt)}</td><td class="chain">${esc(label(p.chain))}</td><td title="${esc(fullDate(p.registeredAt))}">${age(p.registeredAt)}</td><td><div class="actions">${link(p.metadataUri,'App')}${link(p.registrationTxUrl,'TX')||'—'}</div></td></tr>`}
+function render(){const chains=[...new Set([...data.launchpads,...data.tokens].map(x=>x.chain))].sort();const selected=$('chain').value;$('chain').innerHTML='<option value="all">All chains</option>'+chains.map(c=>`<option value="${esc(c)}">${esc(label(c))}</option>`).join('');$('chain').value=chains.includes(selected)?selected:'all';$('totalPads').textContent=data.launchpads.length;$('newPads').textContent=data.launchpads.filter(p=>recent(p.registeredAt)).length;$('newTokens').textContent=data.tokens.filter(t=>recent(t.launchedAt)).length;
+const newest=(a,b)=> (time(b.registeredAt??b.launchedAt)||0)-(time(a.registeredAt??a.launchedAt)||0);const freshPads=[...data.launchpads].sort(newest).slice(0,5);$('recent').innerHTML=freshPads.map(padRow).join('')||'<tr><td colspan="4" class="empty">No launchpads indexed yet.</td></tr>';
+const q=$('search').value.trim().toLowerCase(),chain=$('chain').value;const isTokens=tab==='tokens';$('sort').disabled=!isTokens;$('clearPad').hidden=!(isTokens&&padFilter);let rows=data[tab].filter(x=>(chain==='all'||x.chain===chain)&&(!freshOnly||recent(isTokens?x.launchedAt:x.registeredAt))&&(!isTokens||!padFilter||key(x.chain,x.launchpadId)===padFilter)&&[x.name,x.symbol,x.address,x.signer,x.metadataUri,x.id,isTokens?padName(padFor(x)):null].some(s=>String(s??'').toLowerCase().includes(q)));const sort=$('sort').value;rows.sort(isTokens&&sort!=='latest'?(a,b)=>(b[sort==='volume'?'volume24h':'marketCap']??-1)-(a[sort==='volume'?'volume24h':'marketCap']??-1):newest);
+$('columns').innerHTML=isTokens?'<tr><th>Token</th><th>Launchpad</th><th>Chain</th><th>Age</th><th class="num">Market cap</th><th class="num">24h volume</th><th>Links</th></tr>':'<tr><th>Launchpad</th><th>Chain</th><th>Registered</th><th>Links</th></tr>';
+$('rows').innerHTML=rows.map(x=>{if(!isTokens)return padRow(x);const p=padFor(x);return `<tr><td><strong>${esc(x.symbol||x.name||'Unknown token')}</strong>${badge(x.launchedAt)}<span class="sub">${esc(x.name||'')}${x.address?' · '+esc(short(x.address)):''}</span></td><td>${p?`<button class="plain" data-pad="${esc(key(p.chain,p.id))}">${esc(padName(p))}</button>${badge(p.registeredAt)}`:'Unknown'}</td><td class="chain">${esc(label(x.chain))}</td><td title="${esc(fullDate(x.launchedAt))}">${age(x.launchedAt)}</td><td class="num">${money(x.marketCap)}</td><td class="num">${money(x.volume24h)}</td><td><div class="actions">${link(x.dexUrl,'Chart')||'<span class="sub">—</span>'}${link(x.explorerUrl,'Explorer')}${copyButton(x.address)}</div></td></tr>`}).join('')||`<tr><td colspan="${isTokens?7:4}" class="empty">No matching results.</td></tr>`;$('count').textContent=`Showing ${rows.length} of ${data[tab].length} ${isTokens?'tokens':'launchpads'}${isTokens&&padFilter?' · filtered to one launchpad':''}`;}
+function switchTab(t){tab=t;padFilter=null;$('tokensTab').setAttribute('aria-selected',t==='tokens');$('padsTab').setAttribute('aria-selected',t==='launchpads');$('search').value='';render()}
+$('tokensTab').onclick=()=>switchTab('tokens');$('padsTab').onclick=$('viewPads').onclick=()=>switchTab('launchpads');$('search').oninput=$('chain').onchange=$('sort').onchange=render;$('onlyNew').onclick=()=>{freshOnly=!freshOnly;$('onlyNew').setAttribute('aria-pressed',freshOnly);render()};$('clearPad').onclick=()=>{padFilter=null;render()};
+function showPad(p){$('detailTitle').textContent=padName(p);$('detailBody').innerHTML=`<dl><dt>Chain</dt><dd>${esc(label(p.chain))}</dd><dt>Registered</dt><dd>${esc(fullDate(p.registeredAt))} (${age(p.registeredAt)})</dd><dt>Signer</dt><dd>${esc(p.signer||'Unknown')} ${copyButton(p.signer)}</dd><dt>Payees</dt><dd>${(p.payees||[]).map(v=>`${esc(v.address)}<br>${esc(wadPercent(v.shareWad))}`).join('<br>')||'Unknown'}</dd><dt>Metadata</dt><dd>${link(p.metadataUri,'Open app')||'Not available'}</dd><dt>Registration</dt><dd>${link(p.registrationTxUrl,'View transaction')||'Not available'}</dd></dl><button id="padTokens">View tokens from this launchpad</button>`;$('details').showModal();$('padTokens').onclick=()=>{$('details').close();tab='tokens';padFilter=key(p.chain,p.id);$('tokensTab').setAttribute('aria-selected','true');$('padsTab').setAttribute('aria-selected','false');$('chain').value=p.chain;$('search').value='';render()}}
+function wadPercent(v){try{const n=BigInt(v)*10000n/1000000000000000000n;return `${n/100n}.${String(n%100n).padStart(2,'0')}% of configured allocation`}catch{return 'Unknown'}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-pad],[data-copy]');if(!b)return;if(b.dataset.pad){const p=data.launchpads.find(x=>key(x.chain,x.id)===b.dataset.pad);if(p)showPad(p)}else{try{await navigator.clipboard.writeText(b.dataset.copy);$('toast').textContent='Address copied';setTimeout(()=>$('toast').textContent='',1800)}catch{$('toast').textContent='Copy unavailable; select the address manually.'}}});$('close').onclick=()=>$('details').close();
+function ids(d){return new Set([...d.launchpads.map(p=>'p:'+key(p.chain,p.id)),...d.tokens.map(t=>'t:'+key(t.chain,t.id||t.address))])}
+async function refresh(){try{const r=await fetch(API_URL,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const next=await r.json();if(!Array.isArray(next.launchpads)||!Array.isArray(next.tokens))throw Error('Invalid response');lastSync=new Date();$('status').innerHTML='<span class="dot"></span>Connected';$('freshness').textContent='Last successful fetch: '+lastSync.toLocaleTimeString();const old=ids(data),n=[...ids(next)].filter(x=>!old.has(x)).length;if(!old.size){data=next;render()}else if(n){pending=next;$('noticeText').textContent=`${n} new records available`;$('notice').hidden=false}else{data=next;pending=null;$('notice').hidden=true;render()}}catch(e){$('status').textContent='Sync failed · data may be stale';$('freshness').textContent=lastSync?'Last successful fetch: '+lastSync.toLocaleTimeString():'No successful fetch yet'}}
+$('accept').onclick=()=>{if(pending)data=pending;pending=null;$('notice').hidden=true;render()};$('refresh').onclick=refresh;render();refresh();setInterval(refresh,60000);
+try{const es=new EventSource('/api/events');es.addEventListener('launches',()=>refresh());}catch(e){}
+</script></body></html>
